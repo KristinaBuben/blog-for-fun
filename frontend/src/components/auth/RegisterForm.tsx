@@ -1,11 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import AuthCard from "./AuthCard";
 import FormTextField from "./inputs/TextInput";
@@ -15,20 +18,41 @@ import {
   RegisterValues,
 } from "@/lib/validation/registerSchema";
 import { palette } from "@/theme/palette";
+import { registerUser, RegisterError } from "@/features/auth/api/register";
 
 export default function RegisterForm() {
-  const { control, handleSubmit, formState } = useForm<RegisterValues>({
-    resolver: zodResolver(registerSchema),
-    mode: "onBlur",
-    defaultValues: {
-      username: "",
-      email: "",
-      password: "",
-      confirmPassword: "",
-    },
-  });
+  const router = useRouter();
+  const [serverError, setServerError] = useState<string | null>(null);
 
-  const onSubmit = () => {};
+  const { control, handleSubmit, setError, formState } =
+    useForm<RegisterValues>({
+      resolver: zodResolver(registerSchema),
+      mode: "onBlur",
+      defaultValues: {
+        username: "",
+        email: "",
+        password: "",
+        confirmPassword: "",
+      },
+    });
+
+  const onSubmit = async (values: RegisterValues) => {
+    setServerError(null);
+    try {
+      await registerUser(values);
+      router.push("/");
+    } catch (error) {
+      if (error instanceof RegisterError && error.status === 409) {
+        setError("email", { type: "server", message: error.message });
+        return;
+      }
+      setServerError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Try again.",
+      );
+    }
+  };
 
   return (
     <AuthCard title="Create your account">
@@ -67,6 +91,8 @@ export default function RegisterForm() {
           placeholder="Confirm your password"
           autoComplete="new-password"
         />
+
+        {serverError && <Alert severity="error">{serverError}</Alert>}
 
         <Button
           type="submit"
