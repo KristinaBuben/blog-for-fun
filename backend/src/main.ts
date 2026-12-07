@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
+import cookieParser from 'cookie-parser';
 import { Logger } from 'nestjs-pino';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerConfig } from './config/swagger.config.js';
@@ -9,6 +10,12 @@ async function bootstrap() {
     bufferLogs: true,
   });
   const logger = app.get(Logger);
+
+  app.use(cookieParser());
+  app.enableCors({
+    origin: process.env.FRONTEND_URL,
+    credentials: true,
+  });
 
   app.useGlobalPipes(
     new ValidationPipe({
