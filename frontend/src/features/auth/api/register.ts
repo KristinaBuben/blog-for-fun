@@ -26,6 +26,7 @@ export async function registerUser(
     email: data.email,
     password: data.password,
   };
+
   const response = await fetch(
     `${process.env.NEXT_PUBLIC_API_URL}/api/auth/register`,
     {

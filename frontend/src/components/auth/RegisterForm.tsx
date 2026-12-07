@@ -18,11 +18,13 @@ import {
   RegisterValues,
 } from "@/lib/validation/registerSchema";
 import { palette } from "@/theme/palette";
-import { registerUser, RegisterError } from "@/features/auth/api/register";
+import { RegisterError } from "@/features/auth/api/register";
+import { useRegister } from "@/hooks/useRegister";
 
 export default function RegisterForm() {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+  const { mutateAsync } = useRegister();
 
   const { control, handleSubmit, setError, formState } =
     useForm<RegisterValues>({
@@ -38,14 +40,20 @@ export default function RegisterForm() {
 
   const onSubmit = async (values: RegisterValues) => {
     setServerError(null);
+
     try {
-      await registerUser(values);
+      await mutateAsync(values);
+
       router.push("/");
     } catch (error) {
       if (error instanceof RegisterError && error.status === 409) {
-        setError("email", { type: "server", message: error.message });
+        setError("email", {
+          type: "server",
+          message: error.message,
+        });
         return;
       }
+
       setServerError(
         error instanceof Error
           ? error.message

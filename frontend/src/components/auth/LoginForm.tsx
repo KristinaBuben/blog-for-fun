@@ -12,6 +12,11 @@ import FormTextField from "./inputs/TextInput";
 import PasswordField from "./inputs/PasswordInput";
 import { loginSchema, LoginValues } from "@/lib/validation/loginSchema";
 import { palette } from "@/theme/palette";
+import { useLogin } from "@/hooks/useLogin";
+import { LoginError } from "@/features/auth/api/login";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Alert } from "@mui/material";
 
 export default function LoginForm() {
   const { control, handleSubmit, formState } = useForm<LoginValues>({
@@ -19,8 +24,30 @@ export default function LoginForm() {
     mode: "onBlur",
     defaultValues: { email: "", password: "" },
   });
+  const router = useRouter();
+  const [serverError, setServerError] = useState<string | null>(null);
+  const { mutateAsync } = useLogin();
 
-  const onSubmit = () => {};
+  const onSubmit = async (values: LoginValues) => {
+    setServerError(null);
+
+    try {
+      await mutateAsync(values);
+
+      router.push("/");
+    } catch (error) {
+      if (error instanceof LoginError && error.status === 401) {
+        setServerError("Invalid email or password");
+        return;
+      }
+
+      setServerError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Try again.",
+      );
+    }
+  };
 
   return (
     <AuthCard title="Welcome back">
@@ -45,6 +72,7 @@ export default function LoginForm() {
           placeholder="Enter your password"
           autoComplete="current-password"
         />
+        {serverError && <Alert severity="error">{serverError}</Alert>}
 
         <Button
           type="submit"
