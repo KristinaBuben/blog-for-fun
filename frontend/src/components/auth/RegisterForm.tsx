@@ -42,9 +42,10 @@ export default function RegisterForm() {
     setServerError(null);
 
     try {
-      await mutateAsync(values);
+      const data = await mutateAsync(values);
+      console.log(data);
 
-      router.push("/");
+      router.replace("/");
     } catch (error) {
       if (error instanceof RegisterError && error.status === 409) {
         setError("email", {

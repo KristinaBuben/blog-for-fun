@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Post,
@@ -12,6 +13,7 @@ import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
+  ApiCookieAuth,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
@@ -27,6 +29,7 @@ import { LoginDto } from './dto/request/login.dto.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { SUCCESS_MESSAGES } from '../common/constants/success-messages.constants.js';
 import { clearAuthCookies, setAuthCookie } from './utils/auth-cookie.js';
+import { UserResponseDto } from './dto/response/user.dto.js';
 
 export interface AuthenticatedRequest extends Request {
   user: {
@@ -39,6 +42,24 @@ export interface AuthenticatedRequest extends Request {
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Get('me')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @ApiCookieAuth('accessToken')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
+    summary: API_OPERATION_DESCRIPTIONS.ME_SUMMARY,
+    description: API_OPERATION_DESCRIPTIONS.ME_DESCRIPTION,
+  })
+  @ApiOkResponse({
+    description: API_OPERATION_DESCRIPTIONS.CURRENT_USER,
+    type: UserResponseDto,
+  })
+  @ApiUnauthorizedResponse({ description: ERROR_MESSAGES.UNAUTHORIZED })
+  me(@Req() req: AuthenticatedRequest): Promise<UserResponseDto> {
+    return this.authService.getMe(req.user.sub);
+  }
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)

@@ -1,8 +1,13 @@
 import { registerUser } from "@/features/auth/api/register";
-import { useMutation } from "@tanstack/react-query";
+import { loadMe } from "@/features/auth/loadMe";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export function useRegister() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: registerUser,
+    onSuccess: async () => {
+      await loadMe(queryClient);
+    },
   });
 }

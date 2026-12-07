@@ -34,6 +34,11 @@ export class SwaggerConfig {
         },
         'access-token',
       )
+      .addCookieAuth(
+        'accessToken',
+        { type: 'apiKey', in: 'cookie', name: 'accessToken' },
+        'accessToken',
+      )
       .build();
 
     return SwaggerModule.createDocument(app, config);

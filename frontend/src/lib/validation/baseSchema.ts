@@ -11,8 +11,8 @@ import {
 export const baseSchema = z.object({
   username: z
     .string()
-    .min(5, "First name must contain 5–100 characters.")
-    .max(100, "First name must contain 5–100 characters.")
+    .min(5, "Username name must contain 5–100 characters.")
+    .max(100, "Username name must contain 5–100 characters.")
     .regex(NAME_REGEX, NAME_MESSAGE),
 
   email: z

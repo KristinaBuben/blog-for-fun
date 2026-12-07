@@ -15,6 +15,16 @@ export class AuthService {
     private readonly userService: UserService,
   ) {}
 
+  async getMe(userId: string) {
+    const user = await this.userService.findById(userId);
+
+    if (!user) {
+      throw new UnauthorizedException(ERROR_MESSAGES.UNAUTHORIZED);
+    }
+
+    return user;
+  }
+
   async register(dto: RegisterDto): Promise<TokensDto> {
     const existingUser = await this.userService.findByEmail(dto.email);
 

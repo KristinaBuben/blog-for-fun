@@ -1,7 +1,9 @@
 import { RegisterValues } from "@/lib/validation/registerSchema";
+import { User } from "./me";
 
 type RegisterResponse = {
   message: string;
+  user: User;
 };
 
 type ApiError = {

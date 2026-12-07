@@ -34,7 +34,7 @@ export default function LoginForm() {
     try {
       await mutateAsync(values);
 
-      router.push("/");
+      router.replace("/");
     } catch (error) {
       if (error instanceof LoginError && error.status === 401) {
         setServerError("Invalid email or password");
