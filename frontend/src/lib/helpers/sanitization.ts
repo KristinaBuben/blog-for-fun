@@ -9,7 +9,6 @@ export function sanitizeName(value: string): string {
   return value
     .replace(NAME_ALLOWED_CHARS_REGEX, "")
     .replace(/^\s+/, "")
-    .replace(/\s+$/, "")
     .slice(0, 100);
 }
 

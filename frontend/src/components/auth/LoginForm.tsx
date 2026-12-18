@@ -13,6 +13,7 @@ import PasswordField from "./inputs/PasswordInput";
 import { loginSchema, LoginValues } from "@/lib/validation/loginSchema";
 import { palette } from "@/theme/palette";
 import { useLogin } from "@/hooks/useLogin";
+import { sanitizePassword } from "@/lib/helpers/sanitization";
 import { LoginError } from "@/features/auth/api/login";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -68,6 +69,7 @@ export default function LoginForm() {
         <PasswordField
           control={control}
           name="password"
+          sanitize={sanitizePassword}
           label="Password"
           placeholder="Enter your password"
           autoComplete="current-password"

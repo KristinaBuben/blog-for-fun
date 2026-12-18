@@ -20,6 +20,7 @@ import {
 import { palette } from "@/theme/palette";
 import { RegisterError } from "@/features/auth/api/register";
 import { useRegister } from "@/hooks/useRegister";
+import { sanitizeName, sanitizePassword } from "@/lib/helpers/sanitization";
 
 export default function RegisterForm() {
   const router = useRouter();
@@ -42,9 +43,7 @@ export default function RegisterForm() {
     setServerError(null);
 
     try {
-      const data = await mutateAsync(values);
-      console.log(data);
-
+      await mutateAsync(values);
       router.replace("/");
     } catch (error) {
       if (error instanceof RegisterError && error.status === 409) {
@@ -75,6 +74,7 @@ export default function RegisterForm() {
           control={control}
           name="username"
           label="Username"
+          sanitize={sanitizeName}
           placeholder="User name"
           autoComplete="username"
         />
@@ -89,6 +89,7 @@ export default function RegisterForm() {
         <PasswordField
           control={control}
           name="password"
+          sanitize={sanitizePassword}
           label="Password"
           placeholder="At least 8 characters"
           autoComplete="new-password"
@@ -96,6 +97,7 @@ export default function RegisterForm() {
         <PasswordField
           control={control}
           name="confirmPassword"
+          sanitize={sanitizePassword}
           label="Confirm password"
           placeholder="Confirm your password"
           autoComplete="new-password"

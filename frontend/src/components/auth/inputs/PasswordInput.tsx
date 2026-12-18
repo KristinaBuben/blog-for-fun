@@ -5,8 +5,9 @@ import InputAdornment from "@mui/material/InputAdornment";
 import SvgIcon from "@mui/material/SvgIcon";
 import { useState } from "react";
 import type { FieldValues } from "react-hook-form";
-import FormTextField, { type FormTextFieldProps } from "./TextInput";
+import { type TextInputProps } from "./TextInput";
 import { palette } from "@/theme/palette";
+import TextInput from "./TextInput";
 
 function EyeIcon({ enabled }: { enabled: boolean }) {
   return (
@@ -41,12 +42,12 @@ function EyeIcon({ enabled }: { enabled: boolean }) {
 }
 
 export default function PasswordField<T extends FieldValues>(
-  props: Omit<FormTextFieldProps<T>, "type" | "endAdornment">,
+  props: Omit<TextInputProps<T>, "type" | "endAdornment">,
 ) {
   const [visible, setVisible] = useState(false);
 
   return (
-    <FormTextField
+    <TextInput
       {...props}
       type={visible ? "text" : "password"}
       endAdornment={

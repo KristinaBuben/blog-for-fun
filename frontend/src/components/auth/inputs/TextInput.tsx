@@ -12,7 +12,7 @@ import {
   type FieldPath,
 } from "react-hook-form";
 
-export type FormTextFieldProps<T extends FieldValues> = {
+export type TextInputProps<T extends FieldValues> = {
   control: Control<T>;
   name: FieldPath<T>;
   label: string;
@@ -21,9 +21,10 @@ export type FormTextFieldProps<T extends FieldValues> = {
   autoComplete?: string;
   endAdornment?: ReactNode;
   disabled?: boolean;
+  sanitize?: (value: string) => string;
 };
 
-export default function FormTextField<T extends FieldValues>({
+export default function TextInput<T extends FieldValues>({
   control,
   name,
   label,
@@ -32,7 +33,8 @@ export default function FormTextField<T extends FieldValues>({
   autoComplete,
   endAdornment,
   disabled,
-}: FormTextFieldProps<T>) {
+  sanitize,
+}: TextInputProps<T>) {
   const id = useId();
 
   return (
@@ -56,7 +58,10 @@ export default function FormTextField<T extends FieldValues>({
             id={id}
             name={field.name}
             value={field.value ?? ""}
-            onChange={field.onChange}
+            onChange={(event) => {
+              const { value } = event.target;
+              field.onChange(sanitize ? sanitize(value) : value);
+            }}
             onBlur={field.onBlur}
             inputRef={field.ref}
             type={type}
