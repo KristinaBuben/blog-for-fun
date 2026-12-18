@@ -12,4 +12,6 @@ export const API_OPERATION_DESCRIPTIONS = {
   ME_DESCRIPTION:
     'Returns the profile of the authenticated user (by access token)',
   CURRENT_USER: 'Current user profile',
+  REFRESH_SUMMARY: 'Refresh tokens',
+  REFRESH_DESCRIPTION: 'Issues a new token pair using the refresh token cookie',
 };

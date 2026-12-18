@@ -1,4 +1,5 @@
 import * as bcrypt from 'bcrypt';
+import argon2 from 'argon2';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { RegisterDto } from './dto/request/register.dto.js';
 import { TokensDto } from './dto/response/tokens.dto.js';
@@ -7,6 +8,7 @@ import { TokenService } from './token.service.js';
 import { UserService } from '../user/user.service.js';
 import { LoginDto } from './dto/request/login.dto.js';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.constants.js';
+import { ARGON2_OPTIONS } from '../common/constants/argon2-option.constants.js';
 
 @Injectable()
 export class AuthService {
@@ -15,14 +17,23 @@ export class AuthService {
     private readonly userService: UserService,
   ) {}
 
-  async getMe(userId: string) {
-    const user = await this.userService.findById(userId);
+  private async issueTokens(user: {
+    id: string;
+    email: string;
+  }): Promise<TokensDto> {
+    const tokens = await this.tokenService.generateTokens({
+      sub: user.id,
+      email: user.email,
+    });
 
-    if (!user) {
-      throw new UnauthorizedException(ERROR_MESSAGES.UNAUTHORIZED);
-    }
+    const hashedRefreshToken = await argon2.hash(
+      tokens.refreshToken,
+      ARGON2_OPTIONS,
+    );
 
-    return user;
+    await this.userService.update(user.id, { hashedRefreshToken });
+
+    return tokens;
   }
 
   async register(dto: RegisterDto): Promise<TokensDto> {
@@ -40,16 +51,7 @@ export class AuthService {
       password: hashedPassword,
     });
 
-    const tokens = await this.tokenService.generateTokens({
-      sub: newUser.id,
-      email: newUser.email,
-    });
-
-    const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 10);
-
-    await this.userService.update(newUser.id, { hashedRefreshToken });
-
-    return tokens;
+    return this.issueTokens(newUser);
   }
 
   async login(dto: LoginDto): Promise<TokensDto> {
@@ -65,21 +67,44 @@ export class AuthService {
       throw new UnauthorizedException(ERROR_MESSAGES.INVALID_CREDENTIALS);
     }
 
-    const tokens = await this.tokenService.generateTokens({
-      sub: user.id,
-      email: user.email,
-    });
-
-    const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 10);
-
-    await this.userService.update(user.id, { hashedRefreshToken });
-
-    return tokens;
+    return this.issueTokens(user);
   }
 
-  async logout(userId: string) {
-    await this.userService.update(userId, {
-      hashedRefreshToken: null,
-    });
+  async getMe(userId: string) {
+    const user = await this.userService.findById(userId);
+
+    if (!user) {
+      throw new UnauthorizedException(ERROR_MESSAGES.UNAUTHORIZED);
+    }
+
+    return user;
+  }
+
+  async refresh(userId: string, refreshToken: string): Promise<TokensDto> {
+    const user = await this.userService.findRefreshHash(userId);
+
+    if (!user?.hashedRefreshToken) {
+      throw new UnauthorizedException(ERROR_MESSAGES.UNAUTHORIZED);
+    }
+
+    const isValid = await argon2
+      .verify(user.hashedRefreshToken, refreshToken)
+      .catch(() => false);
+
+    if (!isValid) {
+      await this.userService.update(userId, {
+        hashedRefreshToken: null,
+      });
+      throw new UnauthorizedException(ERROR_MESSAGES.UNAUTHORIZED);
+    }
+
+    return this.issueTokens(user);
+  }
+
+  async logout(refreshToken: string): Promise<void> {
+    const payload = await this.tokenService.verifyRefresh(refreshToken);
+    if (!payload) return;
+
+    await this.userService.clearRefreshHash(payload.sub);
   }
 }

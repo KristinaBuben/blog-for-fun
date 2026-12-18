@@ -1,6 +1,6 @@
 "use client";
 
-import { useCurrentUser } from "@/hooks/useMe";
+import { useCurrentUser } from "@/features/auth/queries/useMe";
 
 export default function UserGreeting() {
   const { user } = useCurrentUser();

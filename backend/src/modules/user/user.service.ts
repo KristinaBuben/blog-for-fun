@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
-import { publicUserSelect } from './user.select.js';
+import { publicUserSelect, refreshSelect } from './user.select.js';
 
 @Injectable()
 export class UserService {
@@ -33,6 +33,20 @@ export class UserService {
     return this.prisma.user.findUnique({
       where: { id },
       select: publicUserSelect,
+    });
+  }
+
+  async findRefreshHash(id: string) {
+    return this.prisma.user.findUnique({
+      where: { id },
+      select: refreshSelect,
+    });
+  }
+
+  async clearRefreshHash(id: string) {
+    return this.prisma.user.updateMany({
+      where: { id },
+      data: { hashedRefreshToken: null },
     });
   }
 }

@@ -30,4 +30,14 @@ export class TokenService {
       refreshToken,
     };
   }
+
+  async verifyRefresh(token: string): Promise<JwtPayload | null> {
+    try {
+      return await this.jwtService.verifyAsync<JwtPayload>(token, {
+        secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
+      });
+    } catch {
+      return null;
+    }
+  }
 }

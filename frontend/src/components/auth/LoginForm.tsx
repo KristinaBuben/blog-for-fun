@@ -12,9 +12,9 @@ import FormTextField from "./inputs/TextInput";
 import PasswordField from "./inputs/PasswordInput";
 import { loginSchema, LoginValues } from "@/lib/validation/loginSchema";
 import { palette } from "@/theme/palette";
-import { useLogin } from "@/hooks/useLogin";
+import { useLogin } from "@/features/auth/mutations/useLogin";
 import { sanitizePassword } from "@/lib/helpers/sanitization";
-import { LoginError } from "@/features/auth/api/login";
+import { ApiError } from "@/lib/api/errors";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert } from "@mui/material";
@@ -37,7 +37,7 @@ export default function LoginForm() {
 
       router.replace("/");
     } catch (error) {
-      if (error instanceof LoginError && error.status === 401) {
+      if (error instanceof ApiError && error.status === 401) {
         setServerError("Invalid email or password");
         return;
       }

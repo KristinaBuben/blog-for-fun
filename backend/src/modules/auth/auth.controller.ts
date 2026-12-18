@@ -30,6 +30,8 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { SUCCESS_MESSAGES } from '../common/constants/success-messages.constants.js';
 import { clearAuthCookies, setAuthCookie } from './utils/auth-cookie.js';
 import { UserResponseDto } from './dto/response/user.dto.js';
+import { JwtRefreshGuard } from './guards/jwt-refresh.guard.js';
+import { RefreshUser } from './strategies/jwt-refresh.strategy.js';
 
 export interface AuthenticatedRequest extends Request {
   user: {
@@ -44,10 +46,9 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Get('me')
-  @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
-  @ApiCookieAuth('accessToken')
-  @ApiBearerAuth('access-token')
+  @ApiCookieAuth('access-cookie')
+  @ApiBearerAuth('bearer')
   @ApiOperation({
     summary: API_OPERATION_DESCRIPTIONS.ME_SUMMARY,
     description: API_OPERATION_DESCRIPTIONS.ME_DESCRIPTION,
@@ -62,7 +63,6 @@ export class AuthController {
   }
 
   @Post('register')
-  @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: API_OPERATION_DESCRIPTIONS.REGISTER_USER_SUMMARY,
     description: API_OPERATION_DESCRIPTIONS.REGISTER_USER_DESCRIPTION,
@@ -108,10 +108,30 @@ export class AuthController {
     return { message: SUCCESS_MESSAGES.LOGIN };
   }
 
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtRefreshGuard)
+  @ApiCookieAuth('refresh-cookie')
+  @ApiOperation({
+    summary: API_OPERATION_DESCRIPTIONS.REFRESH_SUMMARY,
+    description: API_OPERATION_DESCRIPTIONS.REFRESH_DESCRIPTION,
+  })
+  @ApiUnauthorizedResponse({ description: ERROR_MESSAGES.UNAUTHORIZED })
+  async refresh(
+    @Req() req: Request & { user: RefreshUser },
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ message: string }> {
+    const tokens = await this.authService.refresh(
+      req.user.sub,
+      req.user.refreshToken,
+    );
+    setAuthCookie(res, tokens);
+    return { message: SUCCESS_MESSAGES.REFRESH };
+  }
+
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth('access-token')
+  @ApiCookieAuth('refresh-cookie')
   @ApiOperation({
     summary: API_OPERATION_DESCRIPTIONS.LOGOUT_USER_SUMMARY,
     description: API_OPERATION_DESCRIPTIONS.LOGOUT_USER_DESCRIPTION,
@@ -119,14 +139,21 @@ export class AuthController {
   @ApiOkResponse({
     description: API_OPERATION_DESCRIPTIONS.LOGGED_OUT_USER,
   })
-  @ApiUnauthorizedResponse({
-    description: ERROR_MESSAGES.UNAUTHORIZED,
-  })
   async logout(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<void> {
-    await this.authService.logout(req.user.sub);
-    clearAuthCookies(res);
+  ): Promise<{ message: string }> {
+    const refreshToken = (req.cookies as Record<string, string> | undefined)?.[
+      'refreshToken'
+    ];
+    try {
+      if (refreshToken) {
+        await this.authService.logout(refreshToken);
+      }
+    } finally {
+      clearAuthCookies(res);
+    }
+
+    return { message: SUCCESS_MESSAGES.LOGOUT };
   }
 }

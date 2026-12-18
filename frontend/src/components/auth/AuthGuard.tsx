@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
-import { useMe } from "@/hooks/useMe";
+import { useMe } from "@/features/auth/queries/useMe";
 
 export default function AuthGuard({ children }: { children: ReactNode }) {
   const router = useRouter();

@@ -8,6 +8,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UserModule } from '../user/user.module.js';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { JwtRefreshGuard } from './guards/jwt-refresh.guard.js';
+import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy.js';
 
 @Module({
   imports: [
@@ -21,7 +23,14 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
     }),
     UserModule,
   ],
-  providers: [AuthService, TokenService, JwtStrategy, JwtAuthGuard],
+  providers: [
+    AuthService,
+    TokenService,
+    JwtStrategy,
+    JwtRefreshStrategy,
+    JwtAuthGuard,
+    JwtRefreshGuard,
+  ],
   controllers: [AuthController],
 })
 export class AuthModule {}

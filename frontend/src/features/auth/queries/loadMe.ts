@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { getMe } from "./api/me";
-import { authKeys } from "./queryKeys";
+import { getMe } from "../api/me";
+import { authKeys } from "../queryKeys";
 
 export function loadMe(queryClient: QueryClient) {
   return queryClient.fetchQuery({

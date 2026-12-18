@@ -18,8 +18,8 @@ import {
   RegisterValues,
 } from "@/lib/validation/registerSchema";
 import { palette } from "@/theme/palette";
-import { RegisterError } from "@/features/auth/api/register";
-import { useRegister } from "@/hooks/useRegister";
+import { ApiError } from "@/lib/api/errors";
+import { useRegister } from "@/features/auth/mutations/useRegister";
 import { sanitizeName, sanitizePassword } from "@/lib/helpers/sanitization";
 
 export default function RegisterForm() {
@@ -46,7 +46,7 @@ export default function RegisterForm() {
       await mutateAsync(values);
       router.replace("/");
     } catch (error) {
-      if (error instanceof RegisterError && error.status === 409) {
+      if (error instanceof ApiError && error.status === 409) {
         setError("email", {
           type: "server",
           message: error.message,
