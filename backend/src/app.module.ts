@@ -9,6 +9,8 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { APP_FILTER } from '@nestjs/core';
 import { PrismaExceptionFilter } from './modules/auth/filters/prisma-exception.filter.js';
 import { UserModule } from './modules/user/user.module.js';
+import { AppService } from './app.service.js';
+import { AppController } from './app.controller.js';
 
 @Module({
   imports: [
@@ -23,7 +25,9 @@ import { UserModule } from './modules/user/user.module.js';
     AuthModule,
     UserModule,
   ],
+  controllers: [AppController],
   providers: [
+    AppService,
     PrismaService,
     {
       provide: APP_FILTER,

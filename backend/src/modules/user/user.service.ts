@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
+import { publicUserSelect } from './user.select.js';
 
 @Injectable()
 export class UserService {
@@ -9,11 +10,7 @@ export class UserService {
   async create(data: Prisma.UserCreateInput) {
     return this.prisma.user.create({
       data,
-      select: {
-        id: true,
-        name: true,
-        email: true,
-      },
+      select: publicUserSelect,
     });
   }
 
@@ -29,6 +26,13 @@ export class UserService {
       where: {
         email,
       },
+    });
+  }
+
+  async findById(id: string) {
+    return this.prisma.user.findUnique({
+      where: { id },
+      select: publicUserSelect,
     });
   }
 }

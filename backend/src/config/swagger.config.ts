@@ -25,14 +25,18 @@ export class SwaggerConfig {
       .setDescription(SwaggerConfig.DESCRIPTION)
       .setVersion(SwaggerConfig.VERSION)
       .addBearerAuth(
-        {
-          type: 'http',
-          scheme: 'bearer',
-          bearerFormat: 'JWT',
-          name: 'Authorization',
-          in: 'header',
-        },
-        'access-token',
+        { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+        'bearer',
+      )
+      .addCookieAuth(
+        'accessToken',
+        { type: 'apiKey', in: 'cookie', name: 'accessToken' },
+        'access-cookie',
+      )
+      .addCookieAuth(
+        'refreshToken',
+        { type: 'apiKey', in: 'cookie', name: 'refreshToken' },
+        'refresh-cookie',
       )
       .build();
 
