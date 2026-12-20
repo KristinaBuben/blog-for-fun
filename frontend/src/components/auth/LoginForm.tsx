@@ -64,7 +64,7 @@ export default function LoginForm() {
           label="Email"
           type="email"
           placeholder="you@example.com"
-          autoComplete="email"
+          autoComplete="username"
         />
         <PasswordField
           control={control}

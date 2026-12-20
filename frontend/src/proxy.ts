@@ -5,7 +5,7 @@ const PUBLIC_PATHS = ["/login", "/register"];
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
-  const hasSession = req.cookies.has("accessToken");
+  const hasSession = req.cookies.has("refreshToken");
 
   if (!isPublic && !hasSession) {
     const url = new URL("/login", req.url);

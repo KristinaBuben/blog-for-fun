@@ -30,6 +30,7 @@ export class JwtRefreshStrategy extends PassportStrategy(
     return {
       sub: payload.sub,
       email: payload.email,
+      sid: payload.sid,
       refreshToken: refreshCookieExtractor(req)!,
     };
   }

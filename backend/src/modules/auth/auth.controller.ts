@@ -79,9 +79,13 @@ export class AuthController {
   })
   async register(
     @Body() dto: RegisterDto,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ message: string }> {
-    const tokens = await this.authService.register(dto);
+    const tokens = await this.authService.register(dto, {
+      userAgent: req.headers['user-agent'],
+      ip: req.ip,
+    });
     setAuthCookie(res, tokens);
     return { message: SUCCESS_MESSAGES.REGISTRATION };
   }
@@ -101,9 +105,13 @@ export class AuthController {
   })
   async login(
     @Body() dto: LoginDto,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ message: string }> {
-    const tokens = await this.authService.login(dto);
+    const tokens = await this.authService.login(dto, {
+      userAgent: req.headers['user-agent'],
+      ip: req.ip,
+    });
     setAuthCookie(res, tokens);
     return { message: SUCCESS_MESSAGES.LOGIN };
   }
@@ -123,6 +131,7 @@ export class AuthController {
   ): Promise<{ message: string }> {
     const tokens = await this.authService.refresh(
       req.user.sub,
+      req.user.sid,
       req.user.refreshToken,
     );
     setAuthCookie(res, tokens);

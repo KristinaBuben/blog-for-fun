@@ -1,8 +1,19 @@
 import type { Metadata } from "next";
-import UserGreeting from "@/components/auth/user/UserGreeting";
+import Box from "@mui/material/Box";
+import AddPostButton from "@/components/posts/AddPostButton";
 
 export const metadata: Metadata = { title: "Home" };
 
 export default function HomePage() {
-  return <UserGreeting />;
+  return (
+    <Box
+      sx={{
+        flex: 1,
+        display: "flex",
+        alignItems: "top",
+      }}
+    >
+      <AddPostButton />
+    </Box>
+  );
 }

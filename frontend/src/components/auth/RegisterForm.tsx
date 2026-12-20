@@ -76,7 +76,7 @@ export default function RegisterForm() {
           label="Username"
           sanitize={sanitizeName}
           placeholder="User name"
-          autoComplete="username"
+          autoComplete="nickname"
         />
         <FormTextField
           control={control}
@@ -84,7 +84,7 @@ export default function RegisterForm() {
           label="Email"
           type="email"
           placeholder="you@example.com"
-          autoComplete="email"
+          autoComplete="username"
         />
         <PasswordField
           control={control}

@@ -10,6 +10,7 @@ import { JwtStrategy } from './strategies/jwt.strategy.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard.js';
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy.js';
+import { SessionModule } from '../session/session.module.js';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy.js';
       }),
     }),
     UserModule,
+    SessionModule,
   ],
   providers: [
     AuthService,

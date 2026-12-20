@@ -6,9 +6,3 @@ export const publicUserSelect = {
   email: true,
   createdAt: true,
 } satisfies Prisma.UserSelect;
-
-export const refreshSelect = {
-  id: true,
-  email: true,
-  hashedRefreshToken: true,
-} satisfies Prisma.UserSelect;

@@ -9,34 +9,49 @@ import { UserService } from '../user/user.service.js';
 import { LoginDto } from './dto/request/login.dto.js';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.constants.js';
 import { ARGON2_OPTIONS } from '../common/constants/argon2-option.constants.js';
+import { randomUUID } from 'crypto';
+import { SessionService } from '../session/session.service.js';
+
+type SessionMeta = { userAgent?: string; ip?: string };
+
+const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly tokenService: TokenService,
     private readonly userService: UserService,
+    private readonly sessionService: SessionService,
   ) {}
 
-  private async issueTokens(user: {
-    id: string;
-    email: string;
-  }): Promise<TokensDto> {
+  private async createSession(
+    user: {
+      id: string;
+      email: string;
+    },
+    meta: SessionMeta,
+  ): Promise<TokensDto> {
+    const sid = randomUUID();
     const tokens = await this.tokenService.generateTokens({
       sub: user.id,
       email: user.email,
+      sid,
     });
-
-    const hashedRefreshToken = await argon2.hash(
-      tokens.refreshToken,
-      ARGON2_OPTIONS,
-    );
-
-    await this.userService.update(user.id, { hashedRefreshToken });
+    await this.sessionService.create({
+      id: sid,
+      userId: user.id,
+      hashedRefreshToken: await argon2.hash(
+        tokens.refreshToken,
+        ARGON2_OPTIONS,
+      ),
+      expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+      ...meta,
+    });
 
     return tokens;
   }
 
-  async register(dto: RegisterDto): Promise<TokensDto> {
+  async register(dto: RegisterDto, meta: SessionMeta): Promise<TokensDto> {
     const existingUser = await this.userService.findByEmail(dto.email);
 
     if (existingUser) {
@@ -51,10 +66,10 @@ export class AuthService {
       password: hashedPassword,
     });
 
-    return this.issueTokens(newUser);
+    return this.createSession(newUser, meta);
   }
 
-  async login(dto: LoginDto): Promise<TokensDto> {
+  async login(dto: LoginDto, meta: SessionMeta): Promise<TokensDto> {
     const user = await this.userService.findByEmail(dto.email);
 
     if (!user) {
@@ -67,7 +82,7 @@ export class AuthService {
       throw new UnauthorizedException(ERROR_MESSAGES.INVALID_CREDENTIALS);
     }
 
-    return this.issueTokens(user);
+    return this.createSession(user, meta);
   }
 
   async getMe(userId: string) {
@@ -80,31 +95,49 @@ export class AuthService {
     return user;
   }
 
-  async refresh(userId: string, refreshToken: string): Promise<TokensDto> {
-    const user = await this.userService.findRefreshHash(userId);
+  async refresh(
+    userId: string,
+    sid: string,
+    refreshToken: string,
+  ): Promise<TokensDto> {
+    const session = await this.sessionService.findById(sid);
 
-    if (!user?.hashedRefreshToken) {
+    if (
+      !session ||
+      session.userId !== userId ||
+      session.expiresAt < new Date()
+    ) {
       throw new UnauthorizedException(ERROR_MESSAGES.UNAUTHORIZED);
     }
 
-    const isValid = await argon2
-      .verify(user.hashedRefreshToken, refreshToken)
+    const ok = await argon2
+      .verify(session.hashedRefreshToken, refreshToken)
       .catch(() => false);
 
-    if (!isValid) {
-      await this.userService.update(userId, {
-        hashedRefreshToken: null,
-      });
+    if (!ok) {
+      await this.sessionService.delete(sid);
       throw new UnauthorizedException(ERROR_MESSAGES.UNAUTHORIZED);
     }
 
-    return this.issueTokens(user);
+    const tokens = await this.tokenService.generateTokens({
+      sub: userId,
+      email: session.user.email,
+      sid,
+    });
+
+    const rotated = await this.sessionService.rotate(
+      sid,
+      session.hashedRefreshToken,
+      await argon2.hash(tokens.refreshToken, ARGON2_OPTIONS),
+      new Date(Date.now() + REFRESH_TTL_MS),
+    );
+
+    if (!rotated) throw new UnauthorizedException();
+    return tokens;
   }
 
   async logout(refreshToken: string): Promise<void> {
     const payload = await this.tokenService.verifyRefresh(refreshToken);
-    if (!payload) return;
-
-    await this.userService.clearRefreshHash(payload.sub);
+    if (payload?.sid) await this.sessionService.delete(payload.sid);
   }
 }
